@@ -174,7 +174,9 @@
       "d3-color@2.0.0": "3.1.0",
       "deepmerge-ts@7.1.5": "8.0.0",
       "source-map-js@1.2.1": "1.2.2",
-      "effect": "3.22.1"
+      "effect": "3.22.1",
+      "cross-spawn@6": "6.0.7",
+      "cross-spawn": "7.1.0"
     }
   },
   "overrides": {
