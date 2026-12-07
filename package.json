@@ -135,7 +135,7 @@
     "@types/react-dom": "^19.2.2",
     "babel-plugin-react-compiler": "19.1.0-rc.2",
     "cross-env": "^10.1.0",
-    "cypress": "^13.6.6",
+    "cypress": "^16.5.0",
     "dotenv-cli": "^11.0.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.18",
@@ -156,8 +156,8 @@
     "tsup": "^8.5.0",
     "tsx": "^4.19.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.12",
-    "vite": "8.3.3"
+    "vite": "8.3.3",
+    "vitest": "^4.1.12"
   },
   "pnpm": {
     "overrides": {
