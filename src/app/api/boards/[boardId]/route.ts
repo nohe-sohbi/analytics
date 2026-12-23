@@ -1,14 +1,18 @@
-import { z } from "zod";
-import { BOARD_TYPES, normalizeBoardType } from "@/lib/boards";
-import { parseRequest } from "@/lib/request";
-import { json, ok, serverError, unauthorized } from "@/lib/response";
-import { canDeleteBoard, canUpdateBoard, canViewBoard } from "@/permissions";
-import { deleteBoard, getBoard, updateBoard } from "@/queries/prisma";
+import { z } from 'zod';
+import { BOARD_TYPES, normalizeBoardType } from '@/lib/boards';
+import type { BoardParameters } from '@/lib/types';
+import { parseRequest } from '@/lib/request';
+import { badRequest, json, ok, serverError, unauthorized } from '@/lib/response';
+import {
+  canDeleteBoard,
+  canUpdateBoard,
+  canViewBoard,
+  canViewBoardEntities,
+  hasValidBoardReports,
+} from '@/permissions';
+import { deleteBoard, getBoard, updateBoard } from '@/queries/prisma';
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ boardId: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ boardId: string }> }) {
   const { auth, error } = await parseRequest(request);
 
   if (error) {
@@ -26,10 +30,7 @@ export async function GET(
   return json(board);
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ boardId: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ boardId: string }> }) {
   const schema = z.object({
     type: z
       .enum([
@@ -39,10 +40,10 @@ export async function POST(
         BOARD_TYPES.pixel,
         BOARD_TYPES.link,
       ])
-      .or(z.literal("open"))
+      .or(z.literal('open'))
       .optional(),
-    name: z.string().optional(),
-    description: z.string().optional(),
+    name: z.string().max(200).optional(),
+    description: z.string().max(500).optional(),
     parameters: z.object({}).passthrough().optional(),
   });
 
@@ -60,13 +61,27 @@ export async function POST(
     return unauthorized();
   }
 
+  if (type !== undefined || parameters !== undefined) {
+    const currentBoard = await getBoard(boardId);
+
+    if (!currentBoard) {
+      return unauthorized();
+    }
+
+    const nextType = type ?? currentBoard.type;
+    const nextParameters = (parameters ?? currentBoard.parameters) as BoardParameters;
+
+    if (!(await canViewBoardEntities(auth, nextType, nextParameters))) {
+      return badRequest({ message: 'Board contains inaccessible entities.' });
+    }
+
+    if (!(await hasValidBoardReports(nextType, nextParameters))) {
+      return badRequest({ message: 'Board contains invalid saved reports.' });
+    }
+  }
+
   try {
-    const board = await updateBoard(boardId, {
-      type,
-      name,
-      description,
-      parameters,
-    });
+    const board = await updateBoard(boardId, { type, name, description, parameters });
 
     return Response.json(board);
   } catch (e: any) {

@@ -3,7 +3,6 @@ import {
   Column,
   Grid,
   Icon,
-  Label,
   List,
   ListItem,
   ListSection,
@@ -14,18 +13,13 @@ import {
   Popover,
   Row,
   Select,
-} from "@umami/react-zen";
-import { endOfDay, subMonths } from "date-fns";
-import type { Key } from "react";
-import { Empty } from "@/components/common/Empty";
-import { FilterRecord } from "@/components/common/FilterRecord";
-import {
-  type FieldGroup,
-  useFields,
-  useMessages,
-  useMobile,
-} from "@/components/hooks";
-import { Plus } from "@/components/icons";
+} from '@umami/react-zen';
+import { endOfDay, subMonths } from 'date-fns';
+import type { Key } from 'react';
+import { Empty } from '@/components/common/Empty';
+import { FilterRecord } from '@/components/common/FilterRecord';
+import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
+import { Plus } from '@/components/icons';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -38,12 +32,14 @@ export interface FieldFiltersProps {
 
 export function FieldFilters({
   websiteId,
-  value,
+  value: valueProp,
   exclude = [],
-  match = "all",
+  match = 'all',
   onChange,
   onMatchChange,
 }: FieldFiltersProps) {
+  // Segments saved through the API, or by older versions, may have no filters.
+  const value = valueProp ?? [];
   const { t, labels, messages } = useMessages();
   const { fields, groupLabels } = useFields();
   const startDate = subMonths(endOfDay(new Date()), 6);
@@ -65,17 +61,11 @@ export function FieldFilters({
     );
 
   const updateFilter = (index: number, props: Record<string, any>) => {
-    onChange(
-      value.map((filter, i) =>
-        i === index ? { ...filter, ...props } : filter,
-      ),
-    );
+    onChange(value.map((filter, i) => (i === index ? { ...filter, ...props } : filter)));
   };
 
   const handleAdd = (name: Key) => {
-    onChange(
-      value.concat({ name: name.toString(), operator: "eq", value: "" }),
-    );
+    onChange(value.concat({ name: name.toString(), operator: 'eq', value: '' }));
   };
 
   const handleChange = (index: number, val: Key) => {
@@ -91,27 +81,24 @@ export function FieldFilters({
   };
 
   return (
-    <Grid columns={{ base: "1fr", md: "180px 1fr" }} overflow="hidden" gapY="6">
-      <Row display={{ base: "flex", md: "none" }}>
+    <Grid columns={{ base: '1fr', md: '180px 1fr' }} overflow="hidden" gapY="6">
+      <Row display={{ base: 'flex', md: 'none' }} alignItems="flex-start">
         <MenuTrigger>
-          <Button>
+          <Button size="sm">
             <Icon>
               <Plus />
             </Icon>
           </Button>
-          <Popover placement={isMobile ? "left" : "bottom start"} shouldFlip>
-            <Menu
-              onAction={handleAdd}
-              style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}
-            >
+          <Popover side={isMobile ? 'left' : 'bottom'} align={isMobile ? undefined : 'start'}>
+            <Menu style={{ maxHeight: 'calc(100vh - 2rem)', overflowY: 'auto' }}>
               {groupLabels.map(({ key: groupKey, label }) => {
                 const groupFields = groupedFields[groupKey];
                 if (!groupFields || groupFields.length === 0) return null;
                 return (
                   <MenuSection key={groupKey} title={label}>
-                    {groupFields.map((field) => {
+                    {groupFields.map(field => {
                       return (
-                        <MenuItem key={field.name} id={field.name}>
+                        <MenuItem key={field.name} id={field.name} onAction={handleAdd}>
                           {field.filterLabel}
                         </MenuItem>
                       );
@@ -124,21 +111,25 @@ export function FieldFilters({
         </MenuTrigger>
       </Row>
       <Column
-        display={{ base: "none", md: "flex" }}
+        display={{ base: 'none', md: 'flex' }}
         border="right"
         paddingRight="3"
         marginRight="6"
       >
-        <List onAction={handleAdd}>
+        <List>
           {groupLabels.map(({ key: groupKey, label }) => {
             const groupFields = groupedFields[groupKey];
             if (!groupFields || groupFields.length === 0) return null;
 
             return (
               <ListSection key={groupKey} title={label}>
-                {groupFields.map((field) => {
+                {groupFields.map(field => {
                   return (
-                    <ListItem key={field.name} id={field.name}>
+                    <ListItem
+                      key={field.name}
+                      id={field.name}
+                      onClick={() => handleAdd(field.name)}
+                    >
                       {field.filterLabel}
                     </ListItem>
                   );
@@ -148,20 +139,18 @@ export function FieldFilters({
           })}
         </List>
       </Column>
-      <Column overflow="auto" gapY="4" style={{ contain: "layout" }}>
+      <Column overflow="auto" gapY="4" style={{ contain: 'layout' }}>
         {onMatchChange && (
           <Row alignItems="center" gap>
-            <Column gap="1">
-              <Label>{t(labels.match)}</Label>
-              <Select
-                value={match}
-                onChange={onMatchChange}
-                style={{ width: 150 }}
-              >
-                <ListItem id="all">{t(labels.matchAll)}</ListItem>
-                <ListItem id="any">{t(labels.matchAny)}</ListItem>
-              </Select>
-            </Column>
+            <Select
+              label={t(labels.match)}
+              value={match}
+              onChange={value => onMatchChange(value as string)}
+              buttonProps={{ style: { width: 150 } }}
+            >
+              <ListItem id="all">{t(labels.matchAll)}</ListItem>
+              <ListItem id="any">{t(labels.matchAny)}</ListItem>
+            </Select>
           </Row>
         )}
         {value.map((filter, index) => {
@@ -179,7 +168,20 @@ export function FieldFilters({
             />
           );
         })}
-        {!value.length && <Empty message={t(messages.nothingSelected)} />}
+        {!value.length &&
+          (isMobile ? (
+            <Row
+              color="muted"
+              justifyContent="center"
+              width="100%"
+              minHeight="70px"
+              style={{ paddingTop: '24px' }}
+            >
+              {t(messages.nothingSelected)}
+            </Row>
+          ) : (
+            <Empty message={t(messages.nothingSelected)} />
+          ))}
       </Column>
     </Grid>
   );

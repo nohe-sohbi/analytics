@@ -1,10 +1,10 @@
-import { Alert, Button, Column, Row } from "@umami/react-zen";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { useMessages } from "@/components/hooks";
-import { REPO_URL, VERSION_CHECK } from "@/lib/constants";
-import { setItem } from "@/lib/storage";
-import { checkVersion, useVersion } from "@/store/version";
+import { Alert, AlertTitle, Button, Column, Row } from '@umami/react-zen';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useMessages } from '@/components/hooks';
+import { REPO_URL, VERSION_CHECK } from '@/lib/constants';
+import { setItem } from '@/lib/storage';
+import { checkVersion, useVersion } from '@/store/version';
 
 export function UpdateNotice({ user, config }) {
   const { t, labels, messages } = useMessages();
@@ -13,11 +13,11 @@ export function UpdateNotice({ user, config }) {
   const [dismissed, setDismissed] = useState(checked);
 
   const allowUpdate =
-    process.env.NODE_ENV === "production" &&
+    process.env.NODE_ENV === 'production' &&
     user?.isAdmin &&
     !config?.updatesDisabled &&
     !config?.privateMode &&
-    !pathname.includes("/share/") &&
+    !pathname.includes('/share/') &&
     !process.env.cloudMode &&
     !dismissed;
 
@@ -28,7 +28,7 @@ export function UpdateNotice({ user, config }) {
   function handleViewClick() {
     updateCheck();
     setDismissed(true);
-    open(releaseUrl || REPO_URL, "_blank");
+    open(releaseUrl || REPO_URL, '_blank');
   }
 
   function handleDismissClick() {
@@ -53,15 +53,18 @@ export function UpdateNotice({ user, config }) {
       position="fixed"
       top="10px"
       width="100%"
+      zIndex={200}
+      pointerEvents="none"
     >
-      <Row width="600px">
-        <Alert
-          title={t(messages.newVersionAvailable, { version: `v${latest}` })}
-        >
-          <Button variant="primary" onPress={handleViewClick}>
-            {t(labels.viewDetails)}
-          </Button>
-          <Button onPress={handleDismissClick}>{t(labels.dismiss)}</Button>
+      <Row width="600px" pointerEvents="auto">
+        <Alert className="shadow-lg px-5 py-4" style={{ width: '100%' }}>
+          <AlertTitle>{t(messages.newVersionAvailable, { version: `v${latest}` })}</AlertTitle>
+          <Row gap="3" paddingTop="2">
+            <Button variant="primary" onPress={handleViewClick}>
+              {t(labels.viewDetails)}
+            </Button>
+            <Button onPress={handleDismissClick}>{t(labels.dismiss)}</Button>
+          </Row>
         </Alert>
       </Row>
     </Column>

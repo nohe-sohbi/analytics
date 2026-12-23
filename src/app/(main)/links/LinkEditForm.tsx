@@ -1,23 +1,21 @@
 import {
   Button,
-  Column,
   Form,
   FormField,
   FormSubmitButton,
   Grid,
   Icon,
-  Label,
   Loading,
   Row,
   TextField,
-} from "@umami/react-zen";
-import { useState } from "react";
-import { useConfig, useLinkQuery, useMessages } from "@/components/hooks";
-import { useUpdateQuery } from "@/components/hooks/queries/useUpdateQuery";
-import { RefreshCw } from "@/components/icons";
-import { LINKS_URL } from "@/lib/constants";
-import { getRandomChars } from "@/lib/generate";
-import { isValidUrl } from "@/lib/url";
+} from '@umami/react-zen';
+import { useState } from 'react';
+import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
+import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
+import { RefreshCw } from '@/components/icons';
+import { LINKS_URL } from '@/lib/constants';
+import { getRandomChars } from '@/lib/generate';
+import { isValidLinkUrl } from '@/lib/url';
 
 const generateId = () => getRandomChars(9);
 
@@ -34,7 +32,7 @@ export function LinkEditForm({
 }) {
   const { t, labels, messages, getErrorMessage } = useMessages();
   const { mutateAsync, error, isPending, touch, toast } = useUpdateQuery(
-    linkId ? `/links/${linkId}` : "/links",
+    linkId ? `/links/${linkId}` : '/links',
     {
       id: linkId,
       teamId,
@@ -51,7 +49,7 @@ export function LinkEditForm({
     await mutateAsync(data, {
       onSuccess: async () => {
         toast(t(messages.saved));
-        touch("links");
+        touch('links');
         touch(`link:${linkId}`);
         onSave?.();
         onClose?.();
@@ -59,8 +57,8 @@ export function LinkEditForm({
     });
   };
 
-  const checkUrl = (url: string) => {
-    if (!isValidUrl(url)) {
+  const checkUrl = (url: string, formValues: any) => {
+    if (!isValidLinkUrl(url, cloudMode) || url === `${hostUrl}/${formValues.slug}`) {
       return t(labels.invalidUrl);
     }
     return true;
@@ -77,15 +75,11 @@ export function LinkEditForm({
       defaultValues={{ slug: defaultSlug, ...data }}
     >
       {({ setValue, watch }) => {
-        const slug = watch("slug");
+        const slug = watch('slug');
 
         return (
           <>
-            <FormField
-              label={t(labels.name)}
-              name="name"
-              rules={{ required: t(labels.required) }}
-            >
+            <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus />
             </FormField>
 
@@ -103,7 +97,7 @@ export function LinkEditForm({
                 rules={{
                   required: t(labels.required),
                 }}
-                style={{ display: "none" }}
+                style={{ display: 'none' }}
               >
                 <input type="hidden" />
               </FormField>
@@ -120,9 +114,7 @@ export function LinkEditForm({
                 </FormField>
                 <Button
                   variant="quiet"
-                  onPress={() =>
-                    setValue("slug", generateId(), { shouldDirty: true })
-                  }
+                  onPress={() => setValue('slug', generateId(), { shouldDirty: true })}
                 >
                   <Icon>
                     <RefreshCw />
@@ -131,18 +123,13 @@ export function LinkEditForm({
               </Grid>
             )}
 
-            <Column>
-              <Label>{t(labels.link)}</Label>
-              <Row alignItems="center" gap>
-                <TextField
-                  value={`${hostUrl}/${slug}`}
-                  autoComplete="off"
-                  isReadOnly
-                  allowCopy
-                  style={{ width: "100%" }}
-                />
-              </Row>
-            </Column>
+            <TextField
+              label={t(labels.link)}
+              value={`${hostUrl}/${slug}`}
+              autoComplete="off"
+              isReadOnly
+              allowCopy
+            />
 
             <Row justifyContent="flex-end" paddingTop="3" gap="3">
               {onClose && (

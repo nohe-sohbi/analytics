@@ -1,17 +1,18 @@
-"use client";
-import { Column, Loading } from "@umami/react-zen";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useLoginQuery } from "@/components/hooks";
-import { LoginForm } from "./LoginForm";
+'use client';
+import { Column, Loading } from '@umami/react-zen';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useLoginQuery } from '@/components/hooks';
+import { LoginForm } from './LoginForm';
+import { PropsWithChildren } from 'react';
 
-export function LoginPage() {
+export function LoginPageWrapper({ children }: PropsWithChildren) {
   const { user, isLoading } = useLoginQuery();
   const router = useRouter();
 
   useEffect(() => {
     if (user) {
-      router.replace("/");
+      router.replace('/');
     }
   }, [user, router]);
 
@@ -25,9 +26,17 @@ export function LoginPage() {
       justifyContent="flex-start"
       height="100vh"
       backgroundColor="surface-raised"
-      style={{ paddingTop: "15vh" }}
+      style={{ paddingTop: '15vh' }}
     >
-      <LoginForm />
+      {children}
     </Column>
+  );
+}
+
+export function LoginPage() {
+  return (
+    <LoginPageWrapper>
+      <LoginForm />
+    </LoginPageWrapper>
   );
 }

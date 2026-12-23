@@ -1,43 +1,40 @@
-"use client";
-import {
-  Column,
-  Grid,
-  ListItem,
-  Row,
-  SearchField,
-  Select,
-} from "@umami/react-zen";
-import { useState } from "react";
-import { WebsiteControls } from "@/app/(main)/websites/[websiteId]/WebsiteControls";
-import { Panel } from "@/components/common/Panel";
-import { useDateRange, useMessages } from "@/components/hooks";
-import { FilterButtons } from "@/components/input/FilterButtons";
-import { Journey } from "./Journey";
+'use client';
+import { Column, Grid, ListItem, Row, Select } from '@umami/react-zen';
+import { useState } from 'react';
+import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
+import { Panel } from '@/components/common/Panel';
+import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
+import { FilterButtons } from '@/components/input/FilterButtons';
+import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
+import { Journey } from './Journey';
 
 const JOURNEY_STEPS = [2, 3, 4, 5, 6, 7];
 const DEFAULT_STEP = 3;
 
 export function JourneysPage({ websiteId }: { websiteId: string }) {
   const { t, labels } = useMessages();
+  const { timezone } = useTimezone();
   const {
     dateRange: { startDate, endDate },
-  } = useDateRange();
-  const [view, setView] = useState("all");
+  } = useDateRange({ timezone });
+  const [view, setView] = useState('all');
   const [steps, setSteps] = useState(DEFAULT_STEP);
-  const [startStep, setStartStep] = useState("");
-  const [endStep, setEndStep] = useState("");
+  const [startStep, setStartStep] = useState('');
+  const [endStep, setEndStep] = useState('');
+  const stepType = view === 'events' ? 'event' : 'path';
+  const additionalStepType = view === 'all' ? 'event' : undefined;
 
   const buttons = [
     {
-      id: "all",
+      id: 'all',
       label: t(labels.all),
     },
     {
-      id: "views",
+      id: 'views',
       label: t(labels.views),
     },
     {
-      id: "events",
+      id: 'events',
       label: t(labels.events),
     },
   ];
@@ -50,28 +47,36 @@ export function JourneysPage({ websiteId }: { websiteId: string }) {
           label={t(labels.steps)}
           value={steps}
           defaultValue={steps}
-          onChange={setSteps}
+          onChange={value => setSteps(Number(value))}
         >
-          {JOURNEY_STEPS.map((step) => (
+          {JOURNEY_STEPS.map(step => (
             <ListItem key={step} id={step}>
               {step}
             </ListItem>
           ))}
         </Select>
         <Column>
-          <SearchField
+          <WebsiteValueComboBox
             label={t(labels.startStep)}
+            websiteId={websiteId}
+            type={stepType}
+            additionalType={additionalStepType}
+            startDate={startDate}
+            endDate={endDate}
             value={startStep}
-            onSearch={setStartStep}
-            delay={1000}
+            onChange={setStartStep}
           />
         </Column>
         <Column>
-          <SearchField
+          <WebsiteValueComboBox
             label={t(labels.endStep)}
+            websiteId={websiteId}
+            type={stepType}
+            additionalType={additionalStepType}
+            startDate={startDate}
+            endDate={endDate}
             value={endStep}
-            onSearch={setEndStep}
-            delay={1000}
+            onChange={setEndStep}
           />
         </Column>
       </Grid>

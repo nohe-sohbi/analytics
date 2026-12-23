@@ -1,9 +1,9 @@
-import { getCompareDate } from "@/lib/date";
-import { getQueryFilters, parseRequest } from "@/lib/request";
-import { json, unauthorized } from "@/lib/response";
-import { filterParams, withDateRange } from "@/lib/schema";
-import { canViewWebsite } from "@/permissions";
-import { getPageviewStats, getSessionStats } from "@/queries/sql";
+import { getCompareDate } from '@/lib/date';
+import { getQueryFilters, parseRequest } from '@/lib/request';
+import { json, unauthorized } from '@/lib/response';
+import { filterParams, withDateRange } from '@/lib/schema';
+import { canViewWebsiteSection } from '@/permissions';
+import { getPageviewStats, getSessionStats } from '@/queries/sql';
 
 export async function GET(
   request: Request,
@@ -21,7 +21,7 @@ export async function GET(
 
   const { websiteId } = await params;
 
-  if (!(await canViewWebsite(auth, websiteId))) {
+  if (!(await canViewWebsiteSection(auth, websiteId, ['overview', 'compare']))) {
     return unauthorized();
   }
 
@@ -33,8 +33,11 @@ export async function GET(
   ]);
 
   if (filters.compare) {
-    const { startDate: compareStartDate, endDate: compareEndDate } =
-      getCompareDate(filters.compare, filters.startDate, filters.endDate);
+    const { startDate: compareStartDate, endDate: compareEndDate } = getCompareDate(
+      filters.compare,
+      filters.startDate,
+      filters.endDate,
+    );
 
     const [comparePageviews, compareSessions] = await Promise.all([
       getPageviewStats(websiteId, {

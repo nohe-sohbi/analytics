@@ -1,7 +1,7 @@
-import { parseRequest } from "@/lib/request";
-import { json, unauthorized } from "@/lib/response";
-import { canViewWebsite } from "@/permissions";
-import { getEventDataById } from "@/queries/sql/events/getEventDataById";
+import { parseRequest } from '@/lib/request';
+import { json, unauthorized } from '@/lib/response';
+import { canViewWebsiteSectionRows } from '@/permissions';
+import { getEventDataById } from '@/queries/sql/events/getEventDataById';
 
 export async function GET(
   request: Request,
@@ -15,7 +15,7 @@ export async function GET(
 
   const { websiteId, eventId } = await params;
 
-  if (!(await canViewWebsite(auth, websiteId))) {
+  if (!(await canViewWebsiteSectionRows(auth, websiteId, 'events'))) {
     return unauthorized();
   }
 

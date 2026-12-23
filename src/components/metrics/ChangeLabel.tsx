@@ -1,19 +1,19 @@
-import { Icon, Row, type RowProps, Text } from "@umami/react-zen";
-import type { ReactNode } from "react";
-import { ArrowRight } from "@/components/icons";
+import { Icon, Row, type RowProps, Text } from '@umami/react-zen';
+import type { ReactNode } from 'react';
+import { ArrowRight } from '@/components/icons';
 
 const STYLES = {
   positive: {
-    color: `var(--status-success)`,
-    background: `var(--status-success-bg)`,
+    color: `var(--zen-status-success)`,
+    background: `var(--zen-status-success-bg)`,
   },
   negative: {
-    color: `var(--status-error)`,
-    background: `var(--status-error-bg)`,
+    color: `var(--zen-status-error)`,
+    background: `var(--zen-status-error-bg)`,
   },
   neutral: {
-    color: `var(--text-muted)`,
-    background: `var(--surface-raised)`,
+    color: `var(--zen-fg-muted)`,
+    background: `var(--zen-surface-raised)`,
   },
 };
 
@@ -25,7 +25,7 @@ export function ChangeLabel({
   ...props
 }: {
   value: number;
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   title?: string;
   reverseColors?: boolean;
   showPercentage?: boolean;
@@ -37,9 +37,7 @@ export function ChangeLabel({
   const good = reverseColors ? negative : positive;
 
   const style =
-    STYLES[good && "positive"] ||
-    STYLES[!good && "negative"] ||
-    STYLES[neutral && "neutral"];
+    STYLES[good && 'positive'] || STYLES[!good && 'negative'] || STYLES[neutral && 'neutral'];
 
   return (
     <Row

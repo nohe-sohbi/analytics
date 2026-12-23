@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Column,
   Form,
   FormButtons,
@@ -13,22 +14,19 @@ import {
   Row,
   Text,
   TextField,
-} from "@umami/react-zen";
-import { Fragment, useState } from "react";
+} from '@umami/react-zen';
+import { Fragment, useState } from 'react';
 import {
   useApi,
+  useFunnelDefinitionQuery,
   useMessages,
   useMobile,
-  useReportQuery,
   useUpdateQuery,
-} from "@/components/hooks";
-import { Plus, X } from "@/components/icons";
-import { ActionSelect } from "@/components/input/ActionSelect";
-import { LookupField } from "@/components/input/LookupField";
-import {
-  EventDataFilterRow,
-  getEventDataDateRange,
-} from "./EventDataFilterRow";
+} from '@/components/hooks';
+import { Plus, X } from '@/components/icons';
+import { ActionSelect } from '@/components/input/ActionSelect';
+import { LookupField } from '@/components/input/LookupField';
+import { EventDataFilterRow, getEventDataDateRange } from './EventDataFilterRow';
 
 const FUNNEL_STEPS_MAX = 8;
 
@@ -46,14 +44,11 @@ function StepRow({
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { get, useQuery } = useApi();
-  const [eventName, setEventName] = useState(initialEventName ?? "");
+  const [eventName, setEventName] = useState(initialEventName ?? '');
   const { startAt, endAt } = getEventDataDateRange();
 
   const { data: eventProperties } = useQuery<Array<{ propertyName: string }>>({
-    queryKey: [
-      "event-data:properties",
-      { websiteId, eventName, searchValue: "", startAt, endAt },
-    ],
+    queryKey: ['event-data:properties', { websiteId, eventName, searchValue: '', startAt, endAt }],
     queryFn: () =>
       get(`/websites/${websiteId}/event-data/properties`, {
         startAt,
@@ -66,16 +61,14 @@ function StepRow({
   const hasEventData = (eventProperties?.length ?? 0) > 0;
 
   const valueField = (
-    <FormField
-      name={`steps.${index}.value`}
-      rules={{ required: t(labels.required) }}
-    >
+    <FormField name={`steps.${index}.value`} rules={{ required: t(labels.required) }}>
       {({ field, context }) => {
         const type = context.watch(`steps.${index}.type`);
         return (
           <LookupField
             websiteId={websiteId}
             type={type}
+            allowCustomValue
             {...field}
             onValueChange={(v: string) => {
               setEventName(v);
@@ -91,10 +84,7 @@ function StepRow({
       {isMobile ? (
         <Grid columns="1fr auto" gap alignItems="start">
           <Column gap>
-            <FormField
-              name={`steps.${index}.type`}
-              rules={{ required: t(labels.required) }}
-            >
+            <FormField name={`steps.${index}.type`} rules={{ required: t(labels.required) }}>
               <ActionSelect />
             </FormField>
             {valueField}
@@ -108,10 +98,7 @@ function StepRow({
       ) : (
         <Grid columns="260px 1fr auto" gap>
           <Column>
-            <FormField
-              name={`steps.${index}.type`}
-              rules={{ required: t(labels.required) }}
-            >
+            <FormField name={`steps.${index}.type`} rules={{ required: t(labels.required) }}>
               <ActionSelect />
             </FormField>
           </Column>
@@ -124,24 +111,16 @@ function StepRow({
         </Grid>
       )}
       <FormFieldArray name={`steps.${index}.filters`}>
-        {({
-          fields: filterFields,
-          append: appendFilter,
-          remove: removeFilter,
-          watch,
-        }) => {
+        {({ fields: filterFields, append: appendFilter, remove: removeFilter, watch }) => {
           const stepType = watch(`steps.${index}.type`);
 
-          if (stepType !== "event") return null;
+          if (stepType !== 'event') return null;
 
           return (
             <Grid gap>
               {filterFields.map(
                 (
-                  {
-                    id: filterId,
-                    property: initialProperty,
-                  }: { id: string; property?: string },
+                  { id: filterId, property: initialProperty }: { id: string; property?: string },
                   filterIndex: number,
                 ) => (
                   <EventDataFilterRow
@@ -159,9 +138,7 @@ function StepRow({
                 <Row>
                   <Button
                     variant="quiet"
-                    onPress={() =>
-                      appendFilter({ property: "", operator: "eq", value: "" })
-                    }
+                    onPress={() => appendFilter({ property: '', operator: 'eq', value: '' })}
                   >
                     <Icon size="sm">
                       <Plus />
@@ -190,9 +167,9 @@ export function FunnelEditForm({
   onClose?: () => void;
 }) {
   const { t, labels } = useMessages();
-  const { data, isLoading } = useReportQuery(id);
+  const { data, isLoading } = useFunnelDefinitionQuery(websiteId, id);
   const { mutateAsync, error, isPending, touch } = useUpdateQuery(
-    `/reports${id ? `/${id}` : ""}`,
+    `/websites/${websiteId}/funnels${id ? `/${id}` : ''}`,
   );
 
   const handleSubmit = async ({
@@ -203,11 +180,10 @@ export function FunnelEditForm({
     [key: string]: unknown;
   }) => {
     await mutateAsync(
-      { ...data, id, name, type: "funnel", websiteId, parameters },
+      { name, description: data?.description, parameters },
       {
         onSuccess: async () => {
-          touch("reports:funnel");
-          touch(`report:${id}`);
+          touch('websites:funnels');
           onSave?.();
           onClose?.();
         },
@@ -220,55 +196,48 @@ export function FunnelEditForm({
   }
 
   const defaultValues = {
-    name: data?.name || "",
+    name: data?.name || '',
     window: data?.parameters?.window || 60,
-    steps: (data?.parameters?.steps || [{ type: "path", value: "" }]).map(
-      (step) => ({
-        ...step,
-        filters: step.filters || [],
-      }),
-    ),
+    strict: data?.parameters?.strict ?? false,
+    steps: (data?.parameters?.steps || [{ type: 'path', value: '' }]).map(step => ({
+      ...step,
+      filters: step.filters || [],
+    })),
   };
 
   return (
-    <Form
-      onSubmit={handleSubmit}
-      error={error?.message}
-      defaultValues={defaultValues}
-    >
-      <FormField
-        name="name"
-        label={t(labels.name)}
-        rules={{ required: t(labels.required) }}
-      >
+    <Form onSubmit={handleSubmit} error={error?.message} defaultValues={defaultValues}>
+      <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
         <TextField autoFocus />
       </FormField>
       <FormField
         name="window"
         label={t(labels.window)}
-        rules={{ required: t(labels.required) }}
+        rules={{
+          required: t(labels.required),
+          pattern: {
+            value: /^[1-9][0-9]*$/,
+            message: t(labels.invalidValue) || 'Must be greater than 0',
+          },
+        }}
       >
         <TextField />
+      </FormField>
+      <FormField name="strict" label={t(labels.order)}>
+        <Checkbox>{t(labels.strict)}</Checkbox>
       </FormField>
       <FormFieldArray
         name="steps"
         label={t(labels.steps)}
         rules={{
-          validate: (value) =>
-            value.length > 1 || "At least two steps are required",
+          validate: value => value.length > 1 || 'At least two steps are required',
         }}
       >
         {({ fields, append, remove }) => {
           return (
             <Grid gap>
               {fields.map(
-                (
-                  {
-                    id,
-                    value: initialEventName,
-                  }: { id: string; value: string },
-                  index: number,
-                ) => (
+                ({ id, value: initialEventName }: { id: string; value: string }, index: number) => (
                   <Fragment key={id}>
                     {index > 0 && <ListSeparator />}
                     <StepRow
@@ -283,9 +252,7 @@ export function FunnelEditForm({
               <ListSeparator />
               <Row>
                 <Button
-                  onPress={() =>
-                    append({ type: "path", value: "", filters: [] })
-                  }
+                  onPress={() => append({ type: 'path', value: '', filters: [] })}
                   isDisabled={fields.length >= FUNNEL_STEPS_MAX}
                 >
                   <Icon>
@@ -298,7 +265,7 @@ export function FunnelEditForm({
           );
         }}
       </FormFieldArray>
-      <FormButtons style={{ paddingBottom: "16px" }}>
+      <FormButtons style={{ paddingBottom: '16px' }}>
         <Button onPress={onClose} isDisabled={isPending}>
           {t(labels.cancel)}
         </Button>

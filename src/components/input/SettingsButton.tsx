@@ -7,14 +7,9 @@ import {
   MenuSeparator,
   MenuTrigger,
   Popover,
-} from "@umami/react-zen";
-import type { Key } from "react";
-import {
-  useConfig,
-  useLoginQuery,
-  useMessages,
-  useNavigation,
-} from "@/components/hooks";
+} from '@umami/react-zen';
+import type { Key } from 'react';
+import { useConfig, useLoginQuery, useMessages, useNavigation } from '@/components/hooks';
 import {
   BookText,
   ExternalLink,
@@ -23,8 +18,8 @@ import {
   LogOut,
   Settings,
   UserCircle,
-} from "@/components/icons";
-import { DOCS_URL } from "@/lib/constants";
+} from '@/components/icons';
+import { DOCS_URL } from '@/lib/constants';
 
 export function SettingsButton() {
   const { t, labels } = useMessages();
@@ -36,8 +31,8 @@ export function SettingsButton() {
     const url = id.toString();
 
     if (cloudMode) {
-      if (url === "/docs") {
-        window.open(DOCS_URL, "_blank");
+      if (url === '/docs') {
+        window.open(DOCS_URL, '_blank');
       } else {
         window.location.href = url;
       }
@@ -53,20 +48,22 @@ export function SettingsButton() {
           <UserCircle />
         </Icon>
       </Button>
-      <Popover placement="bottom end">
-        <Menu autoFocus="last" onAction={handleAction}>
+      <Popover side="bottom" align="end">
+        <Menu>
           <MenuSection title={user.username}>
             <MenuSeparator />
             <MenuItem
               id="/settings"
               icon={<Settings />}
               label={t(labels.settings)}
+              onAction={handleAction}
             />
             {!cloudMode && user.isAdmin && (
               <MenuItem
                 id="/admin"
                 icon={<LockKeyhole />}
                 label={t(labels.admin)}
+                onAction={handleAction}
               />
             )}
             {cloudMode && (
@@ -75,6 +72,7 @@ export function SettingsButton() {
                   id="/docs"
                   icon={<BookText />}
                   label={t(labels.documentation)}
+                  onAction={handleAction}
                 >
                   <Icon color="muted">
                     <ExternalLink />
@@ -84,11 +82,17 @@ export function SettingsButton() {
                   id="/settings/support"
                   icon={<LifeBuoy />}
                   label={t(labels.support)}
+                  onAction={handleAction}
                 />
               </>
             )}
             <MenuSeparator />
-            <MenuItem id="/logout" icon={<LogOut />} label={t(labels.logout)} />
+            <MenuItem
+              id="/logout"
+              icon={<LogOut />}
+              label={t(labels.logout)}
+              onAction={handleAction}
+            />
           </MenuSection>
         </Menu>
       </Popover>

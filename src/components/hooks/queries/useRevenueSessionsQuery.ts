@@ -1,8 +1,9 @@
-import { useApi } from "../useApi";
-import { useDateParameters } from "../useDateParameters";
-import { useFilterParameters } from "../useFilterParameters";
-import { useModified } from "../useModified";
-import { usePagedQuery } from "../usePagedQuery";
+import { MAX_PAGING_RESULTS } from '@/lib/constants';
+import { useApi } from '../useApi';
+import { useDateParameters } from '../useDateParameters';
+import { useFilterParameters } from '../useFilterParameters';
+import { useModified } from '../useModified';
+import { usePagedQuery } from '../usePagedQuery';
 
 export function useRevenueSessionsQuery(
   websiteId: string,
@@ -16,20 +17,10 @@ export function useRevenueSessionsQuery(
 
   return usePagedQuery({
     queryKey: [
-      "revenue-sessions",
-      {
-        websiteId,
-        currency,
-        modified,
-        startAt,
-        endAt,
-        unit,
-        timezone,
-        ...params,
-        ...filters,
-      },
+      'revenue-sessions',
+      { websiteId, currency, modified, startAt, endAt, unit, timezone, ...params, ...filters },
     ],
-    queryFn: (pageParams) => {
+    queryFn: pageParams => {
       return get(`/websites/${websiteId}/revenue/sessions`, {
         currency,
         startAt,
@@ -39,7 +30,7 @@ export function useRevenueSessionsQuery(
         ...filters,
         ...pageParams,
         ...params,
-        pageSize: 20,
+        maxResults: MAX_PAGING_RESULTS,
       });
     },
   });

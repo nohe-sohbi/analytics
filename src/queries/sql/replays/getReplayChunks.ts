@@ -1,9 +1,9 @@
-import { gunzipSync } from "node:zlib";
-import clickhouse from "@/lib/clickhouse";
-import { CLICKHOUSE, PRISMA, runQuery } from "@/lib/db";
-import prisma from "@/lib/prisma";
+import { gunzipSync } from 'node:zlib';
+import clickhouse from '@/lib/clickhouse';
+import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import prisma from '@/lib/prisma';
 
-const FUNCTION_NAME = "getReplayChunks";
+const FUNCTION_NAME = 'getReplayChunks';
 
 export interface ReplayChunk {
   sessionId: string;
@@ -15,21 +15,39 @@ export interface ReplayChunk {
   endedAt: Date;
 }
 
+interface GetReplayChunksOptions {
+  endAt?: Date;
+  endChunkIndex?: number;
+}
+
 export async function getReplayChunks(
   websiteId: string,
   visitId: string,
+  options: GetReplayChunksOptions = {},
 ): Promise<ReplayChunk[]> {
   return runQuery({
-    [PRISMA]: () => relationalQuery(websiteId, visitId),
-    [CLICKHOUSE]: () => clickhouseQuery(websiteId, visitId),
+    [PRISMA]: () => relationalQuery(websiteId, visitId, options),
+    [CLICKHOUSE]: () => clickhouseQuery(websiteId, visitId, options),
   });
 }
 
 async function relationalQuery(
   websiteId: string,
   visitId: string,
+  { endAt, endChunkIndex }: GetReplayChunksOptions,
 ): Promise<ReplayChunk[]> {
   const { rawQuery } = prisma;
+  const endAtFilter = endAt
+    ? `
+      and started_at <= {{endAt}}
+    `
+    : '';
+  const endChunkFilter =
+    endChunkIndex !== undefined
+      ? `
+      and chunk_index <= {{endChunkIndex}}
+    `
+      : '';
 
   const chunks: {
     sessionId: string;
@@ -52,23 +70,37 @@ async function relationalQuery(
     from session_replay
     where website_id = {{websiteId::uuid}}
       and visit_id = {{visitId::uuid}}
+      ${endAtFilter}
+      ${endChunkFilter}
     order by chunk_index asc
     `,
-    { websiteId, visitId },
+    { websiteId, visitId, endAt, endChunkIndex },
     FUNCTION_NAME,
   );
 
-  return chunks.map((chunk) => ({
+  return chunks.map(chunk => ({
     ...chunk,
-    events: JSON.parse(gunzipSync(Buffer.from(chunk.events)).toString("utf-8")),
+    events: JSON.parse(gunzipSync(Buffer.from(chunk.events)).toString('utf-8')),
   }));
 }
 
 async function clickhouseQuery(
   websiteId: string,
   visitId: string,
+  { endAt, endChunkIndex }: GetReplayChunksOptions,
 ): Promise<ReplayChunk[]> {
   const { rawQuery } = clickhouse;
+  const endAtFilter = endAt
+    ? `
+      and started_at <= {endAt:DateTime64}
+    `
+    : '';
+  const endChunkFilter =
+    endChunkIndex !== undefined
+      ? `
+      and chunk_index <= {endChunkIndex:UInt32}
+    `
+      : '';
 
   const results = await rawQuery<
     {
@@ -91,15 +123,17 @@ async function clickhouseQuery(
       started_at,
       ended_at
     from session_replay
-    where website_id = {websiteId:UUID}
+    prewhere website_id = {websiteId:UUID}
       and visit_id = {visitId:UUID}
+      ${endAtFilter}
+      ${endChunkFilter}
     order by chunk_index asc
     `,
-    { websiteId, visitId },
+    { websiteId, visitId, endAt, endChunkIndex },
     FUNCTION_NAME,
   );
 
-  return results.map((row) => ({
+  return results.map(row => ({
     sessionId: row.sessionId,
     visitId: row.visitId,
     events: JSON.parse(row.events),

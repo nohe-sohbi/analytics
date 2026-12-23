@@ -1,14 +1,11 @@
-import z from "zod";
-import { parseRequest } from "@/lib/request";
-import { json, notFound, ok, unauthorized } from "@/lib/response";
-import { anyObjectParam } from "@/lib/schema";
-import { canDeleteEntity, canUpdateEntity, canViewEntity } from "@/permissions";
-import { deleteShare, getShare, updateShare } from "@/queries/prisma";
+import z from 'zod';
+import { parseRequest } from '@/lib/request';
+import { badRequest, json, notFound, ok, serverError, unauthorized } from '@/lib/response';
+import { anyObjectParam } from '@/lib/schema';
+import { canDeleteEntity, canUpdateEntity, canViewEntity } from '@/permissions';
+import { deleteShare, getShare, updateShare } from '@/queries/prisma';
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ shareId: string }> },
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ shareId: string }> }) {
   const { auth, error } = await parseRequest(request);
 
   if (error) {
@@ -19,6 +16,10 @@ export async function GET(
 
   const share = await getShare(shareId);
 
+  if (!share) {
+    return notFound();
+  }
+
   if (!(await canViewEntity(auth, share.entityId))) {
     return unauthorized();
   }
@@ -26,10 +27,7 @@ export async function GET(
   return json(share);
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ shareId: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ shareId: string }> }) {
   const schema = z.object({
     name: z.string().max(200),
     slug: z.string().max(100),
@@ -55,13 +53,21 @@ export async function POST(
     return unauthorized();
   }
 
-  const result = await updateShare(shareId, {
-    name,
-    slug,
-    parameters,
-  } as any);
+  try {
+    const result = await updateShare(shareId, {
+      name,
+      slug,
+      parameters,
+    } as any);
 
-  return json(result);
+    return json(result);
+  } catch (e: any) {
+    if (e.message.toLowerCase().includes('unique constraint') && e.message.includes('slug')) {
+      return badRequest({ message: 'That slug is already taken.' });
+    }
+
+    return serverError(e);
+  }
 }
 
 export async function DELETE(
@@ -77,6 +83,10 @@ export async function DELETE(
   const { shareId } = await params;
 
   const share = await getShare(shareId);
+
+  if (!share) {
+    return notFound();
+  }
 
   if (!(await canDeleteEntity(auth, share.entityId))) {
     return unauthorized();

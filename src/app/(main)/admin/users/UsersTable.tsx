@@ -1,20 +1,15 @@
-import {
-  DataColumn,
-  DataTable,
-  Icon,
-  MenuItem,
-  Modal,
-  Row,
-  Text,
-} from "@umami/react-zen";
-import { useState } from "react";
-import { DateDistance } from "@/components/common/DateDistance";
-import Link from "@/components/common/Link";
-import { useMessages } from "@/components/hooks";
-import { Edit, Trash } from "@/components/icons";
-import { MenuButton } from "@/components/input/MenuButton";
-import { ROLES } from "@/lib/constants";
-import { UserDeleteForm } from "./UserDeleteForm";
+import { DataColumn, DataTable, Icon, MenuItem, Modal, Row, Text } from '@umami/react-zen';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { ControlledDialog } from '@/components/common/ControlledDialog';
+import { DateDistance } from '@/components/common/DateDistance';
+import Link from '@/components/common/Link';
+import { SortableLabel } from '@/components/common/SortableLabel';
+import { useMessages } from '@/components/hooks';
+import { Edit, Trash } from '@/components/icons';
+import { MenuButton } from '@/components/input/MenuButton';
+import { ROLES } from '@/lib/constants';
+import { UserDeleteForm } from './UserDeleteForm';
 
 export function UsersTable({
   data = [],
@@ -25,29 +20,33 @@ export function UsersTable({
   showActions?: boolean;
 }) {
   const { t, labels } = useMessages();
+  const router = useRouter();
   const [deleteUser, setDeleteUser] = useState(null);
 
   return (
     <>
       <DataTable data={data} {...props}>
-        <DataColumn id="username" label={t(labels.username)} width="2fr">
-          {(row: any) => (
-            <Link href={`/admin/users/${row.id}`}>{row.username}</Link>
-          )}
+        <DataColumn
+          id="username"
+          label={<SortableLabel label={t(labels.username)} sortKey="username" />}
+          width="2fr"
+        >
+          {(row: any) => <Link href={`/admin/users/${row.id}`}>{row.username}</Link>}
         </DataColumn>
-        <DataColumn id="role" label={t(labels.role)}>
+        <DataColumn id="role" label={<SortableLabel label={t(labels.role)} sortKey="role" />}>
           {(row: any) =>
-            t(
-              labels[
-                Object.keys(ROLES).find((key) => ROLES[key] === row.role)
-              ] || labels.unknown,
-            )
+            t(labels[Object.keys(ROLES).find(key => ROLES[key] === row.role)] || labels.unknown)
           }
         </DataColumn>
         <DataColumn id="websites" label={t(labels.websites)}>
           {(row: any) => row._count.websites}
         </DataColumn>
-        <DataColumn id="created" label={t(labels.created)}>
+        <DataColumn
+          id="created"
+          label={
+            <SortableLabel label={t(labels.created)} sortKey="createdAt" defaultDirection="desc" />
+          }
+        >
           {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
         </DataColumn>
         {showActions && (
@@ -58,7 +57,7 @@ export function UsersTable({
               return (
                 <MenuButton>
                   <MenuItem
-                    href={`/admin/users/${id}`}
+                    onAction={() => router.push(`/admin/users/${id}`)}
                     data-test="link-button-edit"
                   >
                     <Row alignItems="center" gap>
@@ -86,15 +85,17 @@ export function UsersTable({
           </DataColumn>
         )}
       </DataTable>
-      <Modal isOpen={!!deleteUser}>
-        <UserDeleteForm
-          userId={deleteUser?.id}
-          username={deleteUser?.username}
-          onClose={() => {
-            setDeleteUser(null);
-          }}
-        />
-      </Modal>
+      <ControlledDialog>
+        <Modal isOpen={!!deleteUser}>
+          <UserDeleteForm
+            userId={deleteUser?.id}
+            username={deleteUser?.username}
+            onClose={() => {
+              setDeleteUser(null);
+            }}
+          />
+        </Modal>
+      </ControlledDialog>
     </>
   );
 }

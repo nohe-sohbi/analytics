@@ -1,9 +1,16 @@
-import { Prisma } from "@/generated/prisma/client";
-import { uuid } from "@/lib/crypto";
-import prisma from "@/lib/prisma";
-import type { QueryFilters } from "@/lib/types";
+import { Prisma, type TeamUser } from '@/generated/prisma/client';
+import { uuid } from '@/lib/crypto';
+import prisma from '@/lib/prisma';
+import type { PageResult, QueryFilters } from '@/lib/types';
 
 import TeamUserFindManyArgs = Prisma.TeamUserFindManyArgs;
+
+export type TeamUserListItem = TeamUser & {
+  user?: {
+    id: string;
+    username: string;
+  };
+};
 
 export async function findTeamUser(criteria: Prisma.TeamUserFindUniqueArgs) {
   return prisma.client.teamUser.findUnique(criteria);
@@ -14,6 +21,7 @@ export async function getTeamUser(teamId: string, userId: string) {
     where: {
       teamId,
       userId,
+      team: { deletedAt: null },
     },
   });
 }
@@ -21,16 +29,16 @@ export async function getTeamUser(teamId: string, userId: string) {
 export async function getTeamUsers(
   criteria: TeamUserFindManyArgs,
   filters?: QueryFilters,
-) {
+): Promise<PageResult<TeamUserListItem[]>> {
   const { search } = filters;
 
   const where: Prisma.TeamUserWhereInput = {
     ...criteria.where,
-    ...prisma.getSearchParameters(search, [{ user: { username: "contains" } }]),
+    ...prisma.getSearchParameters(search, [{ user: { username: 'contains' } }]),
   };
 
   return prisma.pagedQuery(
-    "teamUser",
+    'teamUser',
     {
       ...criteria,
       where,
@@ -39,11 +47,7 @@ export async function getTeamUsers(
   );
 }
 
-export async function createTeamUser(
-  userId: string,
-  teamId: string,
-  role: string,
-) {
+export async function createTeamUser(userId: string, teamId: string, role: string) {
   return prisma.client.teamUser.create({
     data: {
       id: uuid(),
@@ -54,10 +58,7 @@ export async function createTeamUser(
   });
 }
 
-export async function updateTeamUser(
-  teamUserId: string,
-  data: Prisma.TeamUserUpdateInput,
-) {
+export async function updateTeamUser(teamUserId: string, data: Prisma.TeamUserUpdateInput) {
   return prisma.client.teamUser.update({
     where: {
       id: teamUserId,
