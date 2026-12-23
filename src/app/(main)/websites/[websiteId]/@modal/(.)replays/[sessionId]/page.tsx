@@ -1,4 +1,4 @@
-import { ReplayModal } from "@/app/(main)/websites/[websiteId]/replays/ReplayModal";
+import { ReplayModal } from '@/app/(main)/websites/[websiteId]/replays/ReplayModal';
 
 export default async function ({
   params,
@@ -7,5 +7,5 @@ export default async function ({
 }) {
   const { websiteId, sessionId } = await params;
 
-  return <ReplayModal websiteId={websiteId} sessionId={sessionId} />;
+  return <ReplayModal websiteId={websiteId} replayId={sessionId} />;
 }

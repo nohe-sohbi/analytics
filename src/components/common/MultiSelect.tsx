@@ -1,14 +1,13 @@
-import {
-  Button,
-  Column,
-  Icon,
-  List,
-  MenuTrigger,
-  Popover,
-  SearchField,
-} from "@umami/react-zen";
-import type { ReactNode } from "react";
-import { ChevronRight } from "@/components/icons";
+import { Button, Icon, Menu, MenuItem, MenuTrigger, SearchField } from '@umami/react-zen';
+import { Children, type ReactNode } from 'react';
+import { ChevronRight } from '@/components/icons';
+
+const listStyle = {
+  maxHeight: 'min(320px, calc(100dvh - 8rem))',
+  overflowY: 'auto' as const,
+};
+
+const menuItemProps = { closeOnClick: false };
 
 interface MultiSelectProps {
   value?: string[];
@@ -22,12 +21,20 @@ interface MultiSelectProps {
   children: ReactNode;
 }
 
+export function MultiSelectItem({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <MenuItem id={value} {...menuItemProps}>
+      {children}
+    </MenuItem>
+  );
+}
+
 export function MultiSelect({
   value = [],
   onChange,
   searchValue,
   onSearch,
-  placeholder = "Select an item",
+  placeholder = 'Select an item',
   allowSearch,
   renderEmptyState,
   renderValue,
@@ -36,7 +43,7 @@ export function MultiSelect({
   const displayValue = renderValue
     ? renderValue(value)
     : value.length > 0
-      ? value.join(", ")
+      ? value.join(', ')
       : null;
 
   return (
@@ -44,49 +51,44 @@ export function MultiSelect({
       <Button
         variant="outline"
         className="w-full justify-between"
-        style={{ maxWidth: "100%", overflow: "hidden" }}
+        style={{ maxWidth: '100%', overflow: 'hidden' }}
       >
-        <span
-          style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {displayValue ?? placeholder}
         </span>
         <Icon rotate={90} size="sm" aria-hidden="true">
           <ChevronRight />
         </Icon>
       </Button>
-      <Popover
+      <Menu
+        selectionMode="multiple"
+        selectedKeys={value}
+        onSelectionChange={keys =>
+          onChange?.(keys === 'all' ? [] : Array.from(keys, key => String(key)))
+        }
+        className="flex flex-col gap-2"
         style={{
-          minWidth: "var(--trigger-width)",
-          maxWidth: "var(--trigger-width)",
+          width: 'var(--anchor-width)',
+          maxWidth: 'var(--available-width)',
         }}
       >
-        <Column
-          gap="2"
-          padding="2"
-          border
-          borderRadius="md"
-          shadow="lg"
-          className="bg-surface-overlay"
-        >
-          {allowSearch && (
-            <SearchField value={searchValue} onSearch={onSearch} autoFocus />
-          )}
-          <List
-            selectionMode="multiple"
-            value={value}
-            onChange={onChange}
-            showCheckmark
-            renderEmptyState={renderEmptyState}
-          >
-            {children}
-          </List>
-        </Column>
-      </Popover>
+        {allowSearch && (
+          <SearchField
+            value={searchValue}
+            onSearch={onSearch}
+            autoFocus
+            onKeyDown={event => {
+              if (event.key !== 'Escape' && event.key !== 'Tab') {
+                event.stopPropagation();
+              }
+            }}
+          />
+        )}
+        <div style={listStyle}>
+          {children}
+          {Children.count(children) === 0 && renderEmptyState?.()}
+        </div>
+      </Menu>
     </MenuTrigger>
   );
 }

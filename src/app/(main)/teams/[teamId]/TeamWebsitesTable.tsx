@@ -1,9 +1,10 @@
-import { DataColumn, DataTable, Row } from "@umami/react-zen";
-import { TeamMemberEditButton } from "@/app/(main)/teams/[teamId]/TeamMemberEditButton";
-import { TeamMemberRemoveButton } from "@/app/(main)/teams/[teamId]/TeamMemberRemoveButton";
-import Link from "@/components/common/Link";
-import { useMessages } from "@/components/hooks";
-import { ROLES } from "@/lib/constants";
+import { DataColumn, DataTable, Row } from '@umami/react-zen';
+import { TeamMemberEditButton } from '@/app/(main)/teams/[teamId]/TeamMemberEditButton';
+import { TeamMemberRemoveButton } from '@/app/(main)/teams/[teamId]/TeamMemberRemoveButton';
+import Link from '@/components/common/Link';
+import { SortableLabel } from '@/components/common/SortableLabel';
+import { useMessages } from '@/components/hooks';
+import { ROLES } from '@/lib/constants';
 
 export function TeamWebsitesTable({
   teamId,
@@ -18,12 +19,10 @@ export function TeamWebsitesTable({
 
   return (
     <DataTable data={data}>
-      <DataColumn id="name" label={t(labels.name)}>
-        {(row: any) => (
-          <Link href={`/teams/${teamId}/websites/${row.id}`}>{row.name}</Link>
-        )}
+      <DataColumn id="name" label={<SortableLabel label={t(labels.name)} sortKey="name" />}>
+        {(row: any) => <Link href={`/teams/${teamId}/websites/${row.id}`}>{row.name}</Link>}
       </DataColumn>
-      <DataColumn id="domain" label={t(labels.domain)} />
+      <DataColumn id="domain" label={<SortableLabel label={t(labels.domain)} sortKey="domain" />} />
       <DataColumn id="createdBy" label={t(labels.createdBy)}>
         {(row: any) => row?.createUser?.username}
       </DataColumn>
@@ -36,11 +35,7 @@ export function TeamWebsitesTable({
 
             return (
               <Row alignItems="center">
-                <TeamMemberEditButton
-                  teamId={teamId}
-                  userId={row?.user?.id}
-                  role={row?.role}
-                />
+                <TeamMemberEditButton teamId={teamId} userId={row?.user?.id} role={row?.role} />
                 <TeamMemberRemoveButton
                   teamId={teamId}
                   userId={row?.user?.id}

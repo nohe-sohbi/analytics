@@ -1,9 +1,10 @@
-import { Row } from "@umami/react-zen";
-import { IconLabel } from "@/components/common/IconLabel";
-import Link from "@/components/common/Link";
-import { PageHeader } from "@/components/common/PageHeader";
-import { useMessages, useNavigation, useWebsite } from "@/components/hooks";
-import { ArrowLeft, Globe } from "@/components/icons";
+import { Row } from '@umami/react-zen';
+import { IconLabel } from '@/components/common/IconLabel';
+import Link from '@/components/common/Link';
+import { PageHeader } from '@/components/common/PageHeader';
+import { useMessages, useNavigation, useWebsite } from '@/components/hooks';
+import { ArrowLeft, Globe } from '@/components/icons';
+import { decodePunycodeDomain } from '@/lib/format';
 
 export function WebsiteSettingsHeader() {
   const website = useWebsite();
@@ -19,7 +20,7 @@ export function WebsiteSettingsHeader() {
       </Row>
       <PageHeader
         title={website?.name}
-        description={website?.domain}
+        description={decodePunycodeDomain(website?.domain)}
         icon={<Globe />}
       />
     </>

@@ -1,29 +1,36 @@
-"use client";
-import { Column, Grid, ListItem, SearchField, Select } from "@umami/react-zen";
-import { useState } from "react";
-import { WebsiteControls } from "@/app/(main)/websites/[websiteId]/WebsiteControls";
-import { useDateRange, useMessages } from "@/components/hooks";
-import { Attribution } from "./Attribution";
+'use client';
+import { Column, Grid, ListItem, Select } from '@umami/react-zen';
+import { useState } from 'react';
+import { WebsiteControls } from '@/app/(main)/websites/[websiteId]/WebsiteControls';
+import { Empty } from '@/components/common/Empty';
+import { useDateRange, useMessages, useTimezone } from '@/components/hooks';
+import { WebsiteValueComboBox } from '@/components/input/WebsiteValueComboBox';
+import { Attribution } from './Attribution';
 
 export function AttributionPage({ websiteId }: { websiteId: string }) {
-  const [model, setModel] = useState("first-click");
-  const [type, setType] = useState("path");
-  const [step, setStep] = useState("/");
+  const [model, setModel] = useState('first-click');
+  const [type, setType] = useState('path');
+  const [step, setStep] = useState('');
   const { t, labels } = useMessages();
+  const { timezone } = useTimezone();
   const {
     dateRange: { startDate, endDate },
-  } = useDateRange();
+  } = useDateRange({ timezone });
+  const handleTypeChange = (value: any) => {
+    setType(value as string);
+    setStep('');
+  };
 
   return (
     <Column gap="6">
       <WebsiteControls websiteId={websiteId} />
-      <Grid columns={{ base: "1fr", md: "1fr 1fr 1fr" }} gap>
+      <Grid columns={{ base: '1fr', md: '1fr 1fr 1fr' }} gap>
         <Column>
           <Select
             label={t(labels.model)}
             value={model}
             defaultValue={model}
-            onChange={setModel}
+            onChange={value => setModel(value as string)}
           >
             <ListItem id="first-click">{t(labels.firstClick)}</ListItem>
             <ListItem id="last-click">{t(labels.lastClick)}</ListItem>
@@ -34,30 +41,36 @@ export function AttributionPage({ websiteId }: { websiteId: string }) {
             label={t(labels.type)}
             value={type}
             defaultValue={type}
-            onChange={setType}
+            onChange={handleTypeChange}
           >
             <ListItem id="path">{t(labels.viewedPage)}</ListItem>
             <ListItem id="event">{t(labels.triggeredEvent)}</ListItem>
           </Select>
         </Column>
         <Column>
-          <SearchField
+          <WebsiteValueComboBox
             label={t(labels.conversionStep)}
+            websiteId={websiteId}
+            type={type}
+            startDate={startDate}
+            endDate={endDate}
             value={step}
-            defaultValue={step}
-            onSearch={setStep}
-            delay={1000}
+            onChange={setStep}
           />
         </Column>
       </Grid>
-      <Attribution
-        websiteId={websiteId}
-        startDate={startDate}
-        endDate={endDate}
-        model={model}
-        type={type}
-        step={step}
-      />
+      {step ? (
+        <Attribution
+          websiteId={websiteId}
+          startDate={startDate}
+          endDate={endDate}
+          model={model}
+          type={type}
+          step={step}
+        />
+      ) : (
+        <Empty />
+      )}
     </Column>
   );
 }

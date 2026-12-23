@@ -2,19 +2,20 @@ import {
   Button,
   type ButtonProps,
   Column,
-  Focusable,
   Icon,
   Row,
   Text,
   Tooltip,
   TooltipTrigger,
-} from "@umami/react-zen";
-import { AdminNav } from "@/app/(main)/admin/AdminNav";
-import { SettingsNav } from "@/app/(main)/settings/SettingsNav";
-import { WebsiteNav } from "@/app/(main)/websites/[websiteId]/WebsiteNav";
-import { IconLabel } from "@/components/common/IconLabel";
-import Link from "@/components/common/Link";
-import { useGlobalState, useMessages, useNavigation } from "@/components/hooks";
+} from '@umami/react-zen';
+import { AdminNav } from '@/app/(main)/admin/AdminNav';
+import { SettingsNav } from '@/app/(main)/settings/SettingsNav';
+import { WebsiteNav } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
+import { IconLabel } from '@/components/common/IconLabel';
+import Link from '@/components/common/Link';
+import { OverlayScrollArea } from '@/components/common/OverlayScrollArea';
+import styles from '@/components/common/OverlayScrollArea.module.css';
+import { useGlobalState, useMessages, useNavigation } from '@/components/hooks';
 import {
   Globe,
   Grid2x2,
@@ -22,48 +23,48 @@ import {
   LinkIcon,
   PanelLeft,
   PanelsLeftBottom,
-} from "@/components/icons";
-import { UserButton } from "@/components/input/UserButton";
-import { Logo } from "@/components/svg";
+} from '@/components/icons';
+import { UserButton } from '@/components/input/UserButton';
+import { Logo } from '@/components/svg';
 
 export function SideNav(props: any) {
   const { t, labels } = useMessages();
   const { pathname, renderUrl, websiteId, teamId } = useNavigation();
-  const [isCollapsed] = useGlobalState("sidenav-collapsed", false);
+  const [isCollapsed] = useGlobalState('sidenav-collapsed', false);
 
   const links = [
     ...(!teamId
       ? [
           {
-            id: "dashboard",
+            id: 'dashboard',
             label: t(labels.dashboard),
-            path: "/dashboard",
+            path: '/dashboard',
             icon: <PanelsLeftBottom />,
           },
         ]
       : []),
     {
-      id: "boards",
+      id: 'boards',
       label: t(labels.boards),
-      path: "/boards",
+      path: '/boards',
       icon: <LayoutDashboard />,
     },
     {
-      id: "websites",
+      id: 'websites',
       label: t(labels.websites),
-      path: "/websites",
+      path: '/websites',
       icon: <Globe />,
     },
     {
-      id: "links",
+      id: 'links',
       label: t(labels.links),
-      path: "/links",
+      path: '/links',
       icon: <LinkIcon />,
     },
     {
-      id: "pixels",
+      id: 'pixels',
       label: t(labels.pixels),
-      path: "/pixels",
+      path: '/pixels',
       icon: <Grid2x2 />,
     },
   ];
@@ -71,29 +72,29 @@ export function SideNav(props: any) {
   return (
     <Column
       {...props}
-      backgroundColor="surface-base"
+      backgroundColor="surface"
       border
       borderRadius
-      paddingX="2"
+      padding="2"
       flexGrow="1"
       minHeight="0"
       margin="2"
       style={{
-        width: isCollapsed ? "60px" : "240px",
-        transition: "width 0.2s ease-in-out",
-        overflow: "hidden",
+        width: isCollapsed ? '60px' : '240px',
+        transition: 'width 0.2s ease-in-out',
+        overflow: 'hidden',
       }}
     >
       <Row
         alignItems="center"
         justifyContent="space-between"
-        height="60px"
+        minHeight="9"
         style={{ flexShrink: 0 }}
       >
         <Row
-          paddingX="3"
+          padding="3"
           alignItems="center"
-          justifyContent="space-between"
+          justifyContent={isCollapsed ? 'center' : 'space-between'}
           flexGrow="1"
         >
           {!isCollapsed && (
@@ -104,51 +105,61 @@ export function SideNav(props: any) {
           <PanelButton />
         </Row>
       </Row>
-      <Column
-        flexGrow="1"
-        minHeight="0"
-        style={{ overflowY: "auto", overflowX: "hidden" }}
+      <OverlayScrollArea
+        showScrollIndicators
+        className={isCollapsed ? styles.collapsed : undefined}
+        style={{ flexGrow: 1, minHeight: 0 }}
       >
         {websiteId ? (
           <WebsiteNav websiteId={websiteId} isCollapsed={isCollapsed} />
-        ) : pathname.includes("/settings") ? (
+        ) : pathname.includes('/settings') ? (
           <SettingsNav isCollapsed={isCollapsed} />
-        ) : pathname.includes("/admin") ? (
+        ) : pathname.includes('/admin') ? (
           <AdminNav />
         ) : (
           <Column gap="2">
             {links.map(({ id, path, label, icon }) => {
               const isSelected = pathname.startsWith(renderUrl(path, false));
+              const content = (
+                <Row
+                  tabIndex={0}
+                  alignItems="center"
+                  justifyContent={isCollapsed ? 'center' : undefined}
+                  hover={{ backgroundColor: 'surface-sunken' }}
+                  backgroundColor={isSelected ? 'surface-sunken' : undefined}
+                  borderRadius
+                  minHeight="9"
+                >
+                  <IconLabel
+                    icon={icon}
+                    label={isCollapsed ? '' : label}
+                    weight={isSelected ? 'bold' : undefined}
+                    padding
+                  />
+                </Row>
+              );
               return (
                 <Link key={id} href={renderUrl(path, false)} role="button">
-                  <TooltipTrigger isDisabled={!isCollapsed} delay={0}>
-                    <Focusable>
-                      <Row
-                        alignItems="center"
-                        hover={{ backgroundColor: "surface-sunken" }}
-                        backgroundColor={
-                          isSelected ? "surface-sunken" : undefined
-                        }
-                        borderRadius
-                        minHeight="40px"
-                      >
-                        <IconLabel
-                          icon={icon}
-                          label={isCollapsed ? "" : label}
-                          weight={isSelected ? "bold" : undefined}
-                          padding
-                        />
-                      </Row>
-                    </Focusable>
-                    <Tooltip placement="right">{label}</Tooltip>
-                  </TooltipTrigger>
+                  {isCollapsed ? (
+                    <TooltipTrigger delay={0}>
+                      {content}
+                      <Tooltip placement="right">{label}</Tooltip>
+                    </TooltipTrigger>
+                  ) : (
+                    content
+                  )}
                 </Link>
               );
             })}
           </Column>
         )}
-      </Column>
-      <Row marginBottom="4" paddingTop="2">
+      </OverlayScrollArea>
+      <Row
+        paddingTop="2"
+        width="100%"
+        justifyContent={isCollapsed ? 'center' : undefined}
+        style={{ flexShrink: 0 }}
+      >
         <UserButton showText={!isCollapsed} />
       </Row>
     </Column>
@@ -156,10 +167,7 @@ export function SideNav(props: any) {
 }
 
 const PanelButton = (props: ButtonProps) => {
-  const [isCollapsed, setIsCollapsed] = useGlobalState(
-    "sidenav-collapsed",
-    false,
-  );
+  const [isCollapsed, setIsCollapsed] = useGlobalState('sidenav-collapsed', false);
   return (
     <Button
       onPress={() => setIsCollapsed(!isCollapsed)}

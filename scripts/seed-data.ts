@@ -10,13 +10,13 @@
  *   - Demo SaaS: Average traffic (~500 sessions/day)
  *
  * Usage:
- *   npm run seed-data              # Generate 30 days of data
- *   npm run seed-data -- --days 90 # Generate 90 days of data
- *   npm run seed-data -- --clear   # Clear existing demo data first
- *   npm run seed-data -- --verbose # Show detailed progress
+ *   pnpm db:seed              # Generate 30 days of data
+ *   pnpm db:seed --days 90    # Generate 90 days of data
+ *   pnpm db:seed --clear      # Clear existing demo data first
+ *   pnpm db:seed --verbose    # Show detailed progress
  */
 
-import { type SeedConfig, seed } from "./seed/index.js";
+import { type SeedConfig, seed } from './seed/index.js';
 
 function parseArgs(): SeedConfig {
   const args = process.argv.slice(2);
@@ -30,24 +30,24 @@ function parseArgs(): SeedConfig {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
 
-    if (arg === "--days" && args[i + 1]) {
+    if (arg === '--days' && args[i + 1]) {
       config.days = parseInt(args[i + 1], 10);
-      if (Number.isNaN(config.days) || config.days < 1) {
-        console.error("Error: --days must be a positive integer");
+      if (isNaN(config.days) || config.days < 1) {
+        console.error('Error: --days must be a positive integer');
         process.exit(1);
       }
       i++;
-    } else if (arg === "--clear") {
+    } else if (arg === '--clear') {
       config.clear = true;
-    } else if (arg === "--verbose" || arg === "-v") {
+    } else if (arg === '--verbose' || arg === '-v') {
       config.verbose = true;
-    } else if (arg === "--help" || arg === "-h") {
+    } else if (arg === '--help' || arg === '-h') {
       printHelp();
       process.exit(0);
-    } else if (arg.startsWith("--days=")) {
-      config.days = parseInt(arg.split("=")[1], 10);
-      if (Number.isNaN(config.days) || config.days < 1) {
-        console.error("Error: --days must be a positive integer");
+    } else if (arg.startsWith('--days=')) {
+      config.days = parseInt(arg.split('=')[1], 10);
+      if (isNaN(config.days) || config.days < 1) {
+        console.error('Error: --days must be a positive integer');
         process.exit(1);
       }
     }
@@ -63,7 +63,7 @@ Umami Sample Data Generator
 Generates realistic analytics data for local development and testing.
 
 Usage:
-  npm run seed-data [options]
+  pnpm db:seed [options]
 
 Options:
   --days <number>    Number of days of data to generate (default: 30)
@@ -72,10 +72,10 @@ Options:
   --help, -h         Show this help message
 
 Examples:
-  npm run seed-data                   # Generate 30 days of data
-  npm run seed-data -- --days 90      # Generate 90 days of data
-  npm run seed-data -- --clear        # Clear existing demo data first
-  npm run seed-data -- --days 7 -v    # Generate 7 days with verbose output
+  pnpm db:seed                 # Generate 30 days of data
+  pnpm db:seed --days 90       # Generate 90 days of data
+  pnpm db:seed --clear         # Clear existing demo data first
+  pnpm db:seed --days 7 -v     # Generate 7 days with verbose output
 
 Generated Sites:
   - Demo Blog:  Low traffic (~90 sessions/month)
@@ -90,25 +90,21 @@ Note:
 function checkEnvironment(): void {
   const nodeEnv = process.env.NODE_ENV;
 
-  if (nodeEnv === "production") {
-    console.error("\nError: seed-data cannot run in production environment.");
-    console.error("This script is only for local development and testing.\n");
+  if (nodeEnv === 'production') {
+    console.error('\nError: db:seed cannot run in production environment.');
+    console.error('This script is only for local development and testing.\n');
     process.exit(1);
   }
 
-  if (
-    process.env.VERCEL ||
-    process.env.NETLIFY ||
-    process.env.RAILWAY_ENVIRONMENT
-  ) {
-    console.error("\nError: seed-data cannot run in cloud environments.");
-    console.error("This script is only for local development and testing.\n");
+  if (process.env.VERCEL || process.env.NETLIFY || process.env.RAILWAY_ENVIRONMENT) {
+    console.error('\nError: db:seed cannot run in cloud environments.');
+    console.error('This script is only for local development and testing.\n');
     process.exit(1);
   }
 }
 
 async function main(): Promise<void> {
-  console.log("\nUmami Sample Data Generator\n");
+  console.log('\nUmami Sample Data Generator\n');
 
   checkEnvironment();
 
@@ -117,7 +113,7 @@ async function main(): Promise<void> {
   try {
     await seed(config);
   } catch (error) {
-    console.error("\nError generating seed data:", error);
+    console.error('\nError generating seed data:', error);
     process.exit(1);
   }
 }

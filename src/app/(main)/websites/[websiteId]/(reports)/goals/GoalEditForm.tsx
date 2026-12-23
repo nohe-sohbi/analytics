@@ -9,15 +9,10 @@ import {
   Label,
   Loading,
   TextField,
-} from "@umami/react-zen";
-import {
-  useMessages,
-  useMobile,
-  useReportQuery,
-  useUpdateQuery,
-} from "@/components/hooks";
-import { ActionSelect } from "@/components/input/ActionSelect";
-import { LookupField } from "@/components/input/LookupField";
+} from '@umami/react-zen';
+import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
+import { ActionSelect } from '@/components/input/ActionSelect';
+import { LookupField } from '@/components/input/LookupField';
 
 export function GoalEditForm({
   id,
@@ -32,18 +27,17 @@ export function GoalEditForm({
 }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
-  const { data } = useReportQuery(id);
+  const { data } = useGoalDefinitionQuery(websiteId, id);
   const { mutateAsync, error, isPending, touch } = useUpdateQuery(
-    `/reports${id ? `/${id}` : ""}`,
+    `/websites/${websiteId}/goals${id ? `/${id}` : ''}`,
   );
 
   const handleSubmit = async (formData: Record<string, any>) => {
     await mutateAsync(
-      { ...formData, type: "goal", websiteId },
+      { name: formData.name, description: formData.description, parameters: formData.parameters },
       {
         onSuccess: async () => {
-          if (id) touch(`report:${id}`);
-          touch("reports:goal");
+          touch('websites:goals');
           onSave?.();
           onClose?.();
         },
@@ -56,47 +50,34 @@ export function GoalEditForm({
   }
 
   const defaultValues = {
-    name: "",
-    parameters: { type: "path", value: "" },
+    name: '',
+    parameters: { type: 'path', value: '' },
   };
 
   return (
-    <Form
-      onSubmit={handleSubmit}
-      error={error?.message}
-      defaultValues={data || defaultValues}
-    >
+    <Form onSubmit={handleSubmit} error={error?.message} defaultValues={data || defaultValues}>
       {({ watch }) => {
-        const type = watch("parameters.type");
+        const type = watch('parameters.type');
 
         return (
           <>
-            <FormField
-              name="name"
-              label={t(labels.name)}
-              rules={{ required: t(labels.required) }}
-            >
+            <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
               <TextField autoFocus />
             </FormField>
-            <Column>
+            <Column gap="2">
               <Label>{t(labels.action)}</Label>
               {isMobile ? (
                 <Column gap style={{ minWidth: 0 }}>
-                  <FormField
-                    name="parameters.type"
-                    rules={{ required: t(labels.required) }}
-                  >
+                  <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
                     <ActionSelect />
                   </FormField>
-                  <FormField
-                    name="parameters.value"
-                    rules={{ required: t(labels.required) }}
-                  >
+                  <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
                     {({ field }) => {
                       return (
                         <LookupField
                           websiteId={websiteId}
                           type={type}
+                          allowCustomValue
                           {...field}
                         />
                       );
@@ -106,23 +87,18 @@ export function GoalEditForm({
               ) : (
                 <Grid columns="260px 1fr" gap>
                   <Column style={{ minWidth: 0 }}>
-                    <FormField
-                      name="parameters.type"
-                      rules={{ required: t(labels.required) }}
-                    >
+                    <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
                       <ActionSelect />
                     </FormField>
                   </Column>
                   <Column style={{ minWidth: 0 }}>
-                    <FormField
-                      name="parameters.value"
-                      rules={{ required: t(labels.required) }}
-                    >
+                    <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
                       {({ field }) => {
                         return (
                           <LookupField
                             websiteId={websiteId}
                             type={type}
+                            allowCustomValue
                             {...field}
                           />
                         );

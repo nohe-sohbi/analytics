@@ -1,5 +1,5 @@
-import { OPERATORS } from "@/lib/constants";
-import { useMessages } from "./useMessages";
+import { OPERATORS } from '@/lib/constants';
+import { useMessages } from './useMessages';
 
 export function useOperatorLabels(): Record<string, string> {
   const { t, labels } = useMessages();
@@ -11,6 +11,8 @@ export function useOperatorLabels(): Record<string, string> {
     [OPERATORS.notSet]: t(labels.isNotSet),
     [OPERATORS.contains]: t(labels.contains),
     [OPERATORS.doesNotContain]: t(labels.doesNotContain),
+    [OPERATORS.regex]: t(labels.regexMatch),
+    [OPERATORS.notRegex]: t(labels.regexNotMatch),
     [OPERATORS.true]: t(labels.true),
     [OPERATORS.false]: t(labels.false),
     [OPERATORS.greaterThan]: t(labels.greaterThan),

@@ -1,8 +1,15 @@
-import { Prisma } from "@/generated/prisma/client";
-import prisma from "@/lib/prisma";
-import type { QueryFilters } from "@/lib/types";
+import { Prisma, type Report } from '@/generated/prisma/client';
+import prisma from '@/lib/prisma';
+import type { PageResult, QueryFilters } from '@/lib/types';
 
 import ReportFindManyArgs = Prisma.ReportFindManyArgs;
+
+export type ReportListItem = Report & {
+  website?: {
+    domain: string;
+    userId: string;
+  } | null;
+};
 
 async function findReport(criteria: Prisma.ReportFindUniqueArgs) {
   return prisma.client.report.findUnique(criteria);
@@ -19,34 +26,37 @@ export async function getReport(reportId: string) {
 export async function getReports(
   criteria: ReportFindManyArgs,
   filters: QueryFilters = {},
-) {
+): Promise<PageResult<ReportListItem[]>> {
   const { search } = filters;
+  const orderBy = criteria.orderBy ?? [{ name: 'asc' }, { id: 'asc' }];
 
   const where: Prisma.ReportWhereInput = {
-    ...criteria.where,
-    ...prisma.getSearchParameters(search, [
-      { name: "contains" },
-      { description: "contains" },
-      { type: "contains" },
-      {
-        user: {
-          username: "contains",
+    AND: [
+      criteria.where ?? {},
+      prisma.getSearchParameters(search, [
+        { name: 'contains' },
+        { description: 'contains' },
+        { type: 'contains' },
+        {
+          user: {
+            username: 'contains',
+          },
         },
-      },
-      {
-        website: {
-          name: "contains",
+        {
+          website: {
+            name: 'contains',
+          },
         },
-      },
-      {
-        website: {
-          domain: "contains",
+        {
+          website: {
+            domain: 'contains',
+          },
         },
-      },
-    ]),
+      ]) ?? {},
+    ],
   };
 
-  return prisma.pagedQuery("report", { ...criteria, where }, filters);
+  return prisma.pagedQuery('report', { ...criteria, where, orderBy }, filters);
 }
 
 export async function getUserReports(userId: string, filters?: QueryFilters) {
@@ -68,10 +78,7 @@ export async function getUserReports(userId: string, filters?: QueryFilters) {
   );
 }
 
-export async function getWebsiteReports(
-  websiteId: string,
-  filters: QueryFilters = {},
-) {
+export async function getWebsiteReports(websiteId: string, filters: QueryFilters = {}) {
   return getReports(
     {
       where: {

@@ -1,68 +1,67 @@
-import { Column, Grid, Row, Text } from "@umami/react-zen";
-import { WebsiteNav } from "@/app/(main)/websites/[websiteId]/WebsiteNav";
-import { IconLabel } from "@/components/common/IconLabel";
-import Link from "@/components/common/Link";
-import { useMessages, useNavigation } from "@/components/hooks";
-import { Globe, Grid2x2, LayoutDashboard, LinkIcon } from "@/components/icons";
-import { MobileMenuButton } from "@/components/input/MobileMenuButton";
-import { UserButton } from "@/components/input/UserButton";
-import { Logo } from "@/components/svg";
-import { AdminNav } from "./admin/AdminNav";
-import { SettingsNav } from "./settings/SettingsNav";
+import { Column, Grid, Row, Text } from '@umami/react-zen';
+import { WebsiteNav } from '@/app/(main)/websites/[websiteId]/WebsiteNav';
+import { IconLabel } from '@/components/common/IconLabel';
+import Link from '@/components/common/Link';
+import { useMessages, useNavigation } from '@/components/hooks';
+import { Globe, Grid2x2, LayoutDashboard, LinkIcon, PanelsLeftBottom } from '@/components/icons';
+import { MobileMenuButton } from '@/components/input/MobileMenuButton';
+import { UserButton } from '@/components/input/UserButton';
+import { Logo } from '@/components/svg';
+import { AdminNav } from './admin/AdminNav';
+import { SettingsNav } from './settings/SettingsNav';
 
 export function MobileNav() {
   const { t, labels } = useMessages();
-  const { pathname, websiteId, renderUrl } = useNavigation();
-  const isAdmin = pathname.includes("/admin");
-  const isSettings = pathname.includes("/settings");
+  const { pathname, websiteId, teamId, renderUrl } = useNavigation();
+  const isAdmin = pathname.includes('/admin');
+  const isSettings = pathname.includes('/settings');
   const isMain = !websiteId && !isAdmin && !isSettings;
 
   const links = [
+    ...(!teamId
+      ? [
+          {
+            id: 'dashboard',
+            label: t(labels.dashboard),
+            path: '/dashboard',
+            icon: <PanelsLeftBottom />,
+          },
+        ]
+      : []),
     {
-      id: "boards",
+      id: 'boards',
       label: t(labels.boards),
-      path: "/boards",
+      path: '/boards',
       icon: <LayoutDashboard />,
     },
     {
-      id: "websites",
+      id: 'websites',
       label: t(labels.websites),
-      path: "/websites",
+      path: '/websites',
       icon: <Globe />,
     },
     {
-      id: "links",
+      id: 'links',
       label: t(labels.links),
-      path: "/links",
+      path: '/links',
       icon: <LinkIcon />,
     },
     {
-      id: "pixels",
+      id: 'pixels',
       label: t(labels.pixels),
-      path: "/pixels",
+      path: '/pixels',
       icon: <Grid2x2 />,
     },
   ];
 
   return (
-    <Grid
-      columns="auto 1fr"
-      flexGrow={1}
-      backgroundColor="surface-sunken"
-      borderRadius
-    >
+    <Grid columns="auto 1fr" flexGrow={1} backgroundColor="surface-sunken" borderRadius>
       <MobileMenuButton>
         {({ close }) => {
           return (
-            <Column
-              gap="2"
-              display="flex"
-              flex-direction="column"
-              padding="1"
-              style={{ height: "100dvh" }}
-            >
+            <Column gap="2" display="flex" flex-direction="column" padding="1" height="100%">
               {isMain &&
-                links.map((link) => {
+                links.map(link => {
                   return (
                     <Row key={link.id} padding>
                       <Link href={renderUrl(link.path)} onClick={close}>
@@ -71,12 +70,10 @@ export function MobileNav() {
                     </Row>
                   );
                 })}
-              {websiteId && (
-                <WebsiteNav websiteId={websiteId} onItemClick={close} />
-              )}
+              {websiteId && <WebsiteNav websiteId={websiteId} onItemClick={close} />}
               {isAdmin && <AdminNav onItemClick={close} />}
               {isSettings && <SettingsNav onItemClick={close} />}
-              <Row style={{ marginTop: "auto" }}>
+              <Row style={{ marginTop: 'auto' }}>
                 <UserButton onClose={close} />
               </Row>
             </Column>
@@ -84,7 +81,7 @@ export function MobileNav() {
         }}
       </MobileMenuButton>
       <Row alignItems="center" justifyContent="center" flexGrow={1}>
-        <IconLabel icon={<Logo />} style={{ width: "auto" }}>
+        <IconLabel icon={<Logo />} style={{ width: 'auto' }}>
           <Text weight="bold">umami</Text>
         </IconLabel>
       </Row>

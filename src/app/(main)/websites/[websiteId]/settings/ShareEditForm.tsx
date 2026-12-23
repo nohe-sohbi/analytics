@@ -6,20 +6,17 @@ import {
   FormField,
   FormSubmitButton,
   Grid,
-  Label,
+  ListSeparator,
   Loading,
   Row,
+  Switch,
   Text,
   TextField,
-} from "@umami/react-zen";
-import { useEffect, useState } from "react";
-import {
-  useApi,
-  useConfig,
-  useMessages,
-  useModified,
-} from "@/components/hooks";
-import { SHARE_NAV_ITEMS } from "./constants";
+} from '@umami/react-zen';
+import { useEffect, useState } from 'react';
+import { useApi, useConfig, useMessages, useModified } from '@/components/hooks';
+import { ThemeModeSelector } from '@/components/input/ThemeModeSelector';
+import { SHARE_NAV_ITEMS } from './constants';
 
 export function ShareEditForm({
   shareId,
@@ -36,7 +33,7 @@ export function ShareEditForm({
   const { cloudMode } = useConfig();
   const { get, post } = useApi();
   const { touch } = useModified();
-  const { modified } = useModified("shares");
+  const { modified } = useModified('shares');
   const [share, setShare] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(!!shareId);
   const [isPending, setIsPending] = useState(false);
@@ -45,7 +42,7 @@ export function ShareEditForm({
   const isEditing = !!shareId;
 
   const getUrl = (slug: string) => {
-    return `${cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ""}/share/${slug}`;
+    return `${cloudMode ? process.env.cloudUrl : window?.location.origin}${process.env.basePath || ''}/share/${slug}`;
   };
 
   useEffect(() => {
@@ -64,12 +61,14 @@ export function ShareEditForm({
   }, [shareId, modified]);
 
   const handleSubmit = async (data: any) => {
-    const parameters: Record<string, boolean> = {};
-    SHARE_NAV_ITEMS.forEach((section) => {
-      section.items.forEach((item) => {
+    const parameters: Record<string, boolean | string | undefined> = {};
+    SHARE_NAV_ITEMS.forEach(section => {
+      section.items.forEach(item => {
         parameters[item.id] = data[item.id] ?? false;
       });
     });
+    parameters.allowFilter = data.allowFilter ?? true;
+    parameters.theme = data.theme === 'system' ? undefined : data.theme;
 
     setIsPending(true);
     setError(null);
@@ -87,7 +86,7 @@ export function ShareEditForm({
           parameters,
         });
       }
-      touch("shares");
+      touch('shares');
       onSave?.();
       onClose?.();
     } catch (e) {
@@ -101,57 +100,60 @@ export function ShareEditForm({
     return <Loading placement="absolute" />;
   }
 
-  const url = isEditing ? getUrl(share?.slug || "") : null;
+  const url = isEditing ? getUrl(share?.slug || '') : null;
 
   // Build default values from share parameters
   const defaultValues: Record<string, any> = {
-    name: share?.name || "",
+    name: share?.name || '',
+    allowFilter: share?.parameters?.allowFilter ?? true,
+    theme: share?.parameters?.theme || 'system',
   };
-  SHARE_NAV_ITEMS.forEach((section) => {
-    section.items.forEach((item) => {
-      const defaultSelected = item.id === "overview" || item.id === "events";
+  SHARE_NAV_ITEMS.forEach(section => {
+    section.items.forEach(item => {
+      const defaultSelected = item.id === 'overview' || item.id === 'events';
       defaultValues[item.id] = share?.parameters?.[item.id] ?? defaultSelected;
     });
   });
 
   // Get all item ids for validation
-  const allItemIds = SHARE_NAV_ITEMS.flatMap((section) =>
-    section.items.map((item) => item.id),
-  );
+  const allItemIds = SHARE_NAV_ITEMS.flatMap(section => section.items.map(item => item.id));
 
   return (
-    <Form
-      onSubmit={handleSubmit}
-      error={getErrorMessage(error)}
-      defaultValues={defaultValues}
-    >
-      {({ watch }) => {
+    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={defaultValues}>
+      {({ watch, setValue }) => {
         const values = watch();
-        const hasSelection = allItemIds.some((id) => values[id]);
+        const hasSelection = allItemIds.some(id => values[id]);
 
         return (
           <Column gap="6">
-            {url && (
-              <Column>
-                <Label>{t(labels.shareUrl)}</Label>
-                <TextField value={url} isReadOnly allowCopy />
-              </Column>
-            )}
-            <FormField
-              label={t(labels.name)}
-              name="name"
-              rules={{ required: t(labels.required) }}
-            >
+            {url && <TextField label={t(labels.shareUrl)} value={url} isReadOnly allowCopy />}
+            <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus={!isEditing} />
             </FormField>
-            <Grid columns="repeat(auto-fit, minmax(150px, 1fr))" gap="3">
-              {SHARE_NAV_ITEMS.map((section) => (
+            <Grid columns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap="3">
+              <FormField label={t(labels.filters)} name="allowFilter">
+                <Switch
+                  isSelected={watch('allowFilter')}
+                  onChange={value => setValue('allowFilter', value, { shouldDirty: true })}
+                >
+                  {t(labels.filtersEnabled)}
+                </Switch>
+              </FormField>
+              <FormField label={t(labels.theme)} name="theme">
+                <ThemeModeSelector
+                  value={watch('theme')}
+                  includeSystem
+                  onChange={value => setValue('theme', value, { shouldDirty: true })}
+                />
+              </FormField>
+            </Grid>
+            <ListSeparator />
+            <Grid columns={{ base: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap="3">
+              {SHARE_NAV_ITEMS.map(section => (
                 <Column key={section.section} gap="3">
-                  <Text weight="bold">
-                    {t((labels as any)[section.section])}
-                  </Text>
+                  <Text weight="bold">{t((labels as any)[section.section])}</Text>
                   <Column gap="1">
-                    {section.items.map((item) => (
+                    {section.items.map(item => (
                       <FormField key={item.id} name={item.id}>
                         <Checkbox>{t((labels as any)[item.label])}</Checkbox>
                       </FormField>

@@ -1,11 +1,12 @@
-import clickhouse from "@/lib/clickhouse";
-import { DATA_TYPE } from "@/lib/constants";
-import { uuid } from "@/lib/crypto";
-import { flattenJSON, getStringValue } from "@/lib/data";
-import { CLICKHOUSE, PRISMA, runQuery } from "@/lib/db";
-import kafka from "@/lib/kafka";
-import prisma from "@/lib/prisma";
-import type { DynamicData } from "@/lib/types";
+import clickhouse from '@/lib/clickhouse';
+import { DATA_TYPE, FIELD_LENGTH } from '@/lib/constants';
+import { uuid } from '@/lib/crypto';
+import { flattenJSON, getStoredStringValue } from '@/lib/data';
+import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
+import { truncateString } from '@/lib/format';
+import kafka from '@/lib/kafka';
+import prisma from '@/lib/prisma';
+import type { DynamicData } from '@/lib/types';
 
 export interface SaveEventDataArgs {
   websiteId: string;
@@ -30,12 +31,12 @@ async function relationalQuery(data: SaveEventDataArgs) {
   const jsonKeys = flattenJSON(eventData);
 
   // id, websiteEventId, eventStringValue
-  const flattenedData = jsonKeys.map((a) => ({
+  const flattenedData = jsonKeys.map(a => ({
     id: uuid(),
     websiteEventId: eventId,
     websiteId,
-    dataKey: a.key,
-    stringValue: getStringValue(a.value, a.dataType),
+    dataKey: truncateString(a.key, FIELD_LENGTH.dataKey),
+    stringValue: getStoredStringValue(a.value, a.dataType),
     numberValue: a.dataType === DATA_TYPE.number ? a.value : null,
     dateValue: a.dataType === DATA_TYPE.date ? new Date(a.value) : null,
     dataType: a.dataType,
@@ -48,15 +49,7 @@ async function relationalQuery(data: SaveEventDataArgs) {
 }
 
 async function clickhouseQuery(data: SaveEventDataArgs) {
-  const {
-    websiteId,
-    sessionId,
-    eventId,
-    urlPath,
-    eventName,
-    eventData,
-    createdAt,
-  } = data;
+  const { websiteId, sessionId, eventId, urlPath, eventName, eventData, createdAt } = data;
 
   const { insert, getUTCString } = clickhouse;
   const { sendMessage } = kafka;
@@ -68,11 +61,11 @@ async function clickhouseQuery(data: SaveEventDataArgs) {
       website_id: websiteId,
       session_id: sessionId,
       event_id: eventId,
-      url_path: urlPath,
-      event_name: eventName,
-      data_key: key,
+      url_path: truncateString(urlPath, FIELD_LENGTH.url),
+      event_name: truncateString(eventName, FIELD_LENGTH.eventName),
+      data_key: truncateString(key, FIELD_LENGTH.dataKey),
       data_type: dataType,
-      string_value: getStringValue(value, dataType),
+      string_value: getStoredStringValue(value, dataType),
       number_value: dataType === DATA_TYPE.number ? value : null,
       date_value: dataType === DATA_TYPE.date ? getUTCString(value) : null,
       created_at: getUTCString(createdAt),
@@ -80,8 +73,8 @@ async function clickhouseQuery(data: SaveEventDataArgs) {
   });
 
   if (kafka.enabled) {
-    await sendMessage("event_data", messages);
+    await sendMessage('event_data', messages);
   } else {
-    await insert("event_data", messages);
+    await insert('event_data', messages);
   }
 }

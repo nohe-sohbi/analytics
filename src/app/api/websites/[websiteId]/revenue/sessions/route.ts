@@ -1,14 +1,9 @@
-import { z } from "zod";
-import { getQueryFilters, parseRequest } from "@/lib/request";
-import { json, unauthorized } from "@/lib/response";
-import {
-  filterParams,
-  pagingParams,
-  searchParams,
-  withDateRange,
-} from "@/lib/schema";
-import { canViewWebsite } from "@/permissions";
-import { getRevenueSessions } from "@/queries/sql/reports/getRevenueSessions";
+import { z } from 'zod';
+import { getQueryFilters, parseRequest } from '@/lib/request';
+import { json, unauthorized } from '@/lib/response';
+import { filterParams, pagingParams, searchParams, withDateRange } from '@/lib/schema';
+import { canViewWebsiteSectionRows } from '@/permissions';
+import { getRevenueSessions } from '@/queries/sql/revenue/getRevenueSessions';
 
 export async function GET(
   request: Request,
@@ -29,7 +24,7 @@ export async function GET(
 
   const { websiteId } = await params;
 
-  if (!(await canViewWebsite(auth, websiteId))) {
+  if (!(await canViewWebsiteSectionRows(auth, websiteId, 'revenue'))) {
     return unauthorized();
   }
 

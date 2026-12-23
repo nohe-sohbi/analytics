@@ -8,24 +8,30 @@ import {
   Icon,
   PasswordField,
   TextField,
-} from "@umami/react-zen";
-import { useRouter } from "next/navigation";
-import { useMessages, useUpdateQuery } from "@/components/hooks";
-import { Logo } from "@/components/svg";
-import { setClientAuthToken } from "@/lib/client";
-import { setUser } from "@/store/app";
+} from '@umami/react-zen';
+import { useRouter } from 'next/navigation';
+import { useMessages, useUpdateQuery } from '@/components/hooks';
+import { Logo } from '@/components/svg';
+import { setClientAuthToken } from '@/lib/client';
+import { consumeReturnUrl } from '@/lib/return-url';
+import { setUser } from '@/store/app';
 
 export function LoginForm() {
   const { t, labels, getErrorMessage } = useMessages();
   const router = useRouter();
-  const { mutateAsync, error } = useUpdateQuery("/auth/login");
+  const { mutateAsync, error } = useUpdateQuery('/auth/login');
 
   const handleSubmit = async (data: any) => {
     await mutateAsync(data, {
-      onSuccess: async ({ token, user }) => {
-        setClientAuthToken(token);
-        setUser(user);
-        router.push("/");
+      onSuccess: async (response: any) => {
+        if (response.requiresTwoFactor) {
+          sessionStorage.setItem('umami.partial-token', response.partialToken);
+          router.push('/login/two-factor');
+          return;
+        }
+        setClientAuthToken(response.token);
+        setUser(response.user);
+        router.push(consumeReturnUrl() ?? '/');
       },
     });
   };
@@ -39,6 +45,7 @@ export function LoginForm() {
       <Form
         onSubmit={handleSubmit}
         error={getErrorMessage(error)}
+        defaultValues={{ username: '', password: '' }}
         style={{ minWidth: 300 }}
       >
         <FormField
@@ -47,7 +54,7 @@ export function LoginForm() {
           name="username"
           rules={{ required: t(labels.required) }}
         >
-          <TextField autoComplete="username" />
+          <TextField autoComplete="username" autoFocus />
         </FormField>
 
         <FormField
